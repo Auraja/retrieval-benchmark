@@ -3,3 +3,12 @@ __pycache__/
 .venv/
 .env
 .pytest_cache/
+
+# vektor hasil embedding: dibuat ulang otomatis
+data/index/
+
+# model ONNX (~470 MB per model): diunduh otomatis saat pertama dipakai
+data/model/
+
+# log run (hasil ringkasnya ada di results/benchmark.md)
+results/*.log

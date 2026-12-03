@@ -44,9 +44,51 @@
 - Catatan teknis: `append` ke jsonl tanpa newline di akhir file membuat JSON
   rusak; `perluas_golden.py` sekarang menjaganya.
 
+## 2026-12-03 — dense, chunking, reranker, generator LLM
+
+- Harness baru: `ragbench/` (bm25, dense, fusion, rerank, chunk, chunked,
+  metrics, hf_onnx, generate) + `benchmark.py` + `rag.py`.
+- Model dijalankan lewat **ONNX** (`onnxruntime` + `tokenizers`), bukan torch.
+  Alasan: `transformers` global (4.41) bentrok dengan `huggingface-hub` 2.4,
+  dan venv cuma menambah kerja. Vektor disimpan di `data/index/*.npz`, model di
+  `data/model/`.
+- Embedding yang dipakai: `LazarusNLP/all-indo-e5-small-v4` (384 dim, BERT 12
+  layer, awalan `query:`/`passage:`, mean pooling + L2).
+- Reranker: `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1`.
+- Generator: `qwen3.7-plus` lewat Token Plan (`ALIBABA_TOKEN_PLAN_*` di .env).
+
+### Hasil recall@1
+
+| retriever | mudah | sulit | sinonim | ms/query |
+|---|---:|---:|---:|---:|
+| bm25 | 0.97 | 0.94 | 0.65 | 0.3 |
+| bm25+chunk | 0.97 | 1.00 | 0.73 | 2.8 |
+| dense | 1.00 | 0.64 | 0.58 | 30 |
+| dense+chunk | 1.00 | 0.78 | 0.62 | 31 |
+| hybrid | 1.00 | 0.81 | 0.65 | 31 |
+| hybrid+chunk | 1.00 | 0.89 | 0.73 | 33 |
+| bm25+rerank | 1.00 | 1.00 | 0.81 | 3000 |
+| hybrid+chunk+rerank | 1.00 | 1.00 | 0.81 | 3200 |
+
+- Chunking 700/200 menaikkan semua retriever dan praktis gratis.
+- Dense TIDAK mengalahkan BM25 di korpus ini (0.62 vs 0.73 di sinonim). Dugaan
+  sementara: model kecil tanpa fine-tuning retrieval + dokumen Wikipedia
+  panjang. Ini dicatat sebagai hasil, bukan disembunyikan.
+- Hybrid = komponen terbaiknya, tidak menambah (0.73 = bm25+chunk).
+- Reranker satu-satunya lompatan besar (0.73 -> 0.81 sinonim, 0.89 -> 1.00
+  sulit), tapi 3 detik/query di CPU.
+- recall@3 hampir semua 1.00: kandidat sudah benar, urutan yang salah.
+
+### Catatan
+
+- `transformers` 4.57.6 + `huggingface-hub` 0.36.2 sempat dicoba di venv; akhirnya
+  dibuang karena ONNX bebas dari konflik versi dan tidak butuh torch.
+- `diagnosa_dense.py` membuktikan masalahnya: R@1 set sulit 0.64 (dokumen utuh)
+  -> 0.78 (potongan 700 karakter).
+
 ## Yang belum
 
-- Chunking (dokumen 5 KB diperlakukan sebagai satu unit).
-- Dense retrieval / reranker sebagai pembanding.
-- Stemming bahasa Indonesia (sekarang hanya pencocokan kata persis).
-- Latency dan biaya.
+- Model embedding kedua sebagai pembanding (multilingual-e5-small).
+- Tuning ukuran chunk (300/700/1200).
+- Stemming Indonesia.
+- Evaluasi kualitas jawaban LLM (sekarang baru evaluasi retrieval).

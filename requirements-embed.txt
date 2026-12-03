@@ -1,0 +1,8 @@
+# Hanya untuk dense retrieval & reranker. Baseline bm25.py tetap jalan tanpa ini.
+# Model dijalankan lewat ONNX, jadi TIDAK perlu torch / transformers.
+onnxruntime>=1.17
+tokenizers>=0.19
+numpy>=1.26
+
+# Untuk menjawab dengan LLM (opsional): cukup isi .env, tanpa paket tambahan.
+# Salin .env.example menjadi .env lalu isi API key & model.
