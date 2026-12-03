@@ -12,3 +12,5 @@ data/model/
 
 # log run (hasil ringkasnya ada di results/benchmark.md)
 results/*.log
+# catatan belajar pribadi (tidak ikut di-push)
+BELAJAR.md
