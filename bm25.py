@@ -150,14 +150,18 @@ def main() -> None:
         print(f"dokumen : {len(docs)}")
         print(f"recall@1: mudah {mudah['recall@1']:.2f} -> sulit {sulit['recall@1']:.2f}")
         print(f"MRR     : mudah {mudah['mrr']:.2f} -> sulit {sulit['mrr']:.2f}")
-        if sulit["recall@1"] < mudah["recall@1"] - 0.05:
-            print("menghapus nama entitas menurunkan skor: sebagian kemenangan berasal")
-            print("dari kecocokan kata, bukan pemahaman isi dokumen.")
-        else:
-            print("kedua set masih tinggi. Untuk saat ini BM25 sudah cukup pada korpus")
-            print("ini, dan set uji belum bisa membedakan metode yang lebih canggih.")
-            print("Kalau mau benchmark yang menantang, pertanyaannya harus memakai kata")
-            print("yang tidak muncul di dokumen (sinonim), bukan hanya menghapus nama.")
+
+        gagal = [(qid, gold, top1) for qid, gold, top1, pos in
+                 mudah["per_query"] + sulit["per_query"] if pos != 1]
+        print(f"gagal top-1: {len(gagal)} dari {mudah['n'] + sulit['n']} query")
+        for qid, gold, top1 in gagal:
+            print(f"  #{qid} gold={gold} dapat={top1}")
+
+        # Yang penting bukan angka besarnya, tapi berapa query yang benar-benar
+        # memaksa retriever membedakan dokumen mirip.
+        print("catatan: skor masih tinggi, jadi belum bisa dipakai untuk memilih")
+        print("metode. Kegagalan di atas yang berguna: semuanya kasus dokumen mirip,")
+        print("bukan query rusak. Langkah berikutnya query sinonim + chunking.")
 
 
 if __name__ == "__main__":

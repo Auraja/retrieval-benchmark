@@ -11,9 +11,10 @@ besar bedanya.** Kalau tidak bisa diukur, berarti tidak tahu.
 ```
 data/
 ├── docs/               26 dokumen (artikel Wikipedia Indonesia, ±5 KB masing-masing)
-├── golden_set.jsonl    15 query, nama entitas disebut
-└── golden_set_hard.jsonl  10 query, nama entitas tidak disebut
+├── golden_set.jsonl    33 query, nama entitas disebut
+└── golden_set_hard.jsonl  36 query, nama entitas tidak disebut
 bm25.py                 baseline BM25 (Okapi) + evaluator
+perluas_golden.py       penambah query untuk dokumen baru (idempoten)
 ```
 
 ## Jalankan
@@ -29,17 +30,29 @@ stopword Indonesia seadanya.
 
 | Set uji | recall@1 | recall@3 | recall@5 | MRR |
 |---|---:|---:|---:|---:|
-| mudah (15 query) | 0.93 | 1.00 | 1.00 | 0.97 |
-| sulit (10 query) | 1.00 | 1.00 | 1.00 | 1.00 |
+| mudah (33 query) | 0.97 | 1.00 | 1.00 | 0.98 |
+| sulit (36 query) | 0.94 | 0.97 | 1.00 | 0.97 |
 
-Satu-satunya yang meleset di top-1:
+Yang meleset di top-1:
 
 ```
-#11 "Berapa kedalaman maksimum Danau Toba?"  gold=danau-toba  dapat=singkarak
+#11  "Berapa kedalaman maksimum Danau Toba?"                 gold=danau-toba  dapat=singkarak
+#116 "gunung api aktif yang wilayahnya mencakup 4 kabupaten" gold=bromo       dapat=merapi  (#4)
+#121 "danau kaldera yang terbentuk sekitar 52.000 tahun lalu" gold=maninjau   dapat=danau-toba
 ```
 
-Wajar: keduanya danau, dan kata "kedalaman"/"meter" muncul di dua dokumen.
-BM25 tidak tahu bahwa pertanyaannya tentang Toba, bukan Singkarak.
+Kenapa ini menarik: ketiganya bukan query rusak, tapi kegagalan BM25 yang khas.
+
+- **#11**: kata "Toba" memang ada di dokumen Singkarak (sebagai pembanding
+  "setelah Danau Toba"), dan Singkarak punya frasa "panjang maksimum". Query
+  yang menyebut nama entitas pun bisa kalah kalau dokumen lain lebih padat
+  memuat kata kuncinya.
+- **#116**: hanya dokumen Bromo yang menyebut "empat wilayah kabupaten", tapi
+  Merapi menang karena kata "kabupaten" lebih sering muncul di sana. BM25
+  menghitung kemunculan, bukan kecocokan frasa.
+- **#121**: tahun "52.000" hanya ada di dokumen Maninjau, dan tetap kalah dari
+  Toba yang lebih kaya kata umum ("danau", "kaldera", "terbentuk"). Panjang
+  dokumen dan banyaknya kata umum menutupi sinyal yang sebenarnya paling kuat.
 
 ## Catatan penting: skor tinggi belum berarti bagus
 
@@ -49,9 +62,10 @@ terlalu mudah. Setiap dokumen membahas topik yang jauh berbeda, jadi satu kata
 kunci sudah cukup.
 
 Setelah korpus jadi 26 dokumen dengan topik yang sengaja berdekatan (4 gunung,
-3 danau, 5 makanan, 4 warisan budaya), baru muncul satu kesalahan. Artinya
-benchmark ini **masih terlalu mudah**, dan itu dicatat di sini supaya tidak
-terbaca sebagai "BM25 sudah cukup untuk semua kasus".
+3 danau, 5 makanan, 4 warisan budaya) dan golden set diperluas ke semua dokumen
+(33 + 36 query), skornya baru turun ke 0.97 / 0.94. Artinya benchmark ini
+**masih terlalu mudah**, dan itu dicatat di sini supaya tidak terbaca sebagai
+"BM25 sudah cukup untuk semua kasus".
 
 Tahap berikutnya yang masuk akal:
 
