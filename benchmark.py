@@ -22,7 +22,7 @@ from datetime import datetime
 from pathlib import Path
 
 from ragbench.bm25 import BM25
-from ragbench.data import FOLDER_HASIL, muat_dokumen, muat_semua_set, tokenize
+from ragbench.data import KORPUS, FOLDER_HASIL, muat_dokumen, muat_semua_set, tokenize
 from ragbench.metrics import cakupan_kata, evaluasi
 
 
@@ -78,20 +78,22 @@ def cetak_set(nama: str, golden: list[dict], semua: dict[str, dict], token_dok: 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
+    parser.add_argument("--korpus", default="wiki", choices=list(KORPUS),
+                        help="wiki (ensiklopedia) atau rag (dokumen operasional)")
     parser.add_argument("--tanpa-dense", action="store_true", help="hanya BM25")
     parser.add_argument("--tanpa-rerank", action="store_true", help="lewati cross-encoder")
-    parser.add_argument("--set", default=None, help="nama set saja: mudah/sulit/sinonim")
+    parser.add_argument("--set", default=None, help="nama set saja: mudah/sulit/sinonim/campuran")
     args = parser.parse_args()
 
-    dokumen = muat_dokumen()
-    semua_set = muat_semua_set()
+    dokumen = muat_dokumen(args.korpus)
+    semua_set = muat_semua_set(args.korpus)
     if args.set:
         semua_set = {k: v for k, v in semua_set.items() if k == args.set}
         if not semua_set:
-            raise SystemExit(f"set '{args.set}' tidak ada")
+            raise SystemExit(f"set '{args.set}' tidak ada di korpus {args.korpus}")
 
     token_dok = {d: tokenize(t) for d, t in dokumen.items()}
-    print(f"dokumen: {len(dokumen)}")
+    print(f"korpus: {args.korpus} | dokumen: {len(dokumen)}")
 
     mulai = time.perf_counter()
     retriever = bentuk_retriever(dokumen, not args.tanpa_dense, not args.tanpa_rerank)
@@ -115,17 +117,19 @@ def main() -> None:
     FOLDER_HASIL.mkdir(exist_ok=True)
     jejak = {
         "waktu": datetime.now().isoformat(timespec="seconds"),
+        "korpus": args.korpus,
         "dokumen": len(dokumen),
         "model_dense": getattr(retriever.get("dense"), "encoder", None).nama
         if retriever.get("dense") else None,
         "detik": round(time.perf_counter() - mulai, 1),
         "hasil": hasil,
     }
-    (FOLDER_HASIL / "benchmark.json").write_text(
+    nama_berkas = f"benchmark_{args.korpus}"
+    (FOLDER_HASIL / f"{nama_berkas}.json").write_text(
         json.dumps(jejak, indent=2, ensure_ascii=False), encoding="utf-8"
     )
 
-    baris_md = [f"# Hasil benchmark ({jejak['waktu']})", "",
+    baris_md = [f"# Hasil benchmark {args.korpus} ({jejak['waktu']})", "",
                 f"Dokumen: {len(dokumen)}. Model dense: `{jejak['model_dense']}`.", ""]
     for nama_set, golden in semua_set.items():
         baris_md += [f"## {nama_set} ({len(golden)} query, cakupan kata "
@@ -138,8 +142,8 @@ def main() -> None:
                 f"| {h['mrr']:.2f} | {h['ndcg@10']:.2f} | {h['ms_rata2']:.1f} |"
             )
         baris_md.append("")
-    (FOLDER_HASIL / "benchmark.md").write_text("\n".join(baris_md), encoding="utf-8")
-    print(f"\nhasil disimpan: results/benchmark.json, results/benchmark.md "
+    (FOLDER_HASIL / f"{nama_berkas}.md").write_text("\n".join(baris_md), encoding="utf-8")
+    print(f"\nhasil disimpan: results/{nama_berkas}.json, results/{nama_berkas}.md "
           f"({jejak['detik']}s)")
 
 

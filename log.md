@@ -86,9 +86,40 @@
 - `diagnosa_dense.py` membuktikan masalahnya: R@1 set sulit 0.64 (dokumen utuh)
   -> 0.78 (potongan 700 karakter).
 
+## 2026-12-03 — korpus kedua: dokumen operasional (`rag`)
+
+- 26 dokumen baru di `data/docs_rag/` (Arunika fiktif): FAQ, SOP, tabel harga
+  versi 2025 & 2026, tiket, postmortem, changelog, email, kebijakan, runbook.
+  Panjang 0,4-4 KB, format campuran.
+- Golden set 46 query campuran (`data/golden_rag.jsonl`). 10 query awal tidak
+  adil (gold-nya ambigu, dijawab beberapa dokumen) dan diganti.
+- `benchmark.py --korpus rag`, `rag.py --korpus rag`, hasil di
+  `results/benchmark_rag.*`.
+
+### Hasil recall@1
+
+| retriever | rag | wiki (sinonim) |
+|---|---:|---:|
+| bm25 | 0.80 | 0.65 |
+| bm25+chunk | 0.80 | 0.73 |
+| dense | 0.74 | 0.58 |
+| dense+chunk | 0.76 | 0.62 |
+| hybrid | 0.87 | 0.65 |
+| hybrid+chunk | 0.89 | 0.73 |
+| rerank (bm25) | 1.00 | 0.81 |
+
+- Chunking datar di dokumen pendek; justru R@3 turun 1.00 -> 0.96.
+- Hybrid baru terasa di sini (+0.07), karena kesalahan BM25 dan dense berbeda.
+- Reranker 1.00 pada 46 query = set uji jenuh, bukan bukti sempurna.
+
+### Bersih-bersih
+
+- Log run dihapus; hasil ringkas tetap di `results/benchmark_{wiki,rag}.md`.
+- File `.part` sisa unduhan dibersihkan.
+
 ## Yang belum
 
 - Model embedding kedua sebagai pembanding (multilingual-e5-small).
-- Tuning ukuran chunk (300/700/1200).
+- Tuning ukuran chunk (300/700/1200) per jenis dokumen.
 - Stemming Indonesia.
 - Evaluasi kualitas jawaban LLM (sekarang baru evaluasi retrieval).

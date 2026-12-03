@@ -13,7 +13,7 @@ from __future__ import annotations
 import argparse
 import textwrap
 
-from ragbench.data import muat_dokumen
+from ragbench.data import KORPUS, muat_dokumen
 from ragbench.generate import LLM
 
 SISTEM = (
@@ -111,13 +111,15 @@ def jawab(pencari: "PencariRAG", pertanyaan: str, top: int, pakai_llm: bool,
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("pertanyaan", nargs="?", help="pertanyaan yang mau dijawab")
+    parser.add_argument("--korpus", default="rag", choices=list(KORPUS),
+                        help="rag (dokumen operasional) atau wiki (ensiklopedia)")
     parser.add_argument("--metode", default="hybrid", choices=["bm25", "dense", "hybrid"])
     parser.add_argument("--top", type=int, default=4)
     parser.add_argument("--tanpa-llm", action="store_true")
     parser.add_argument("--uji", action="store_true", help="jalankan 3 contoh pertanyaan")
     args = parser.parse_args()
 
-    dokumen = muat_dokumen()
+    dokumen = muat_dokumen(args.korpus)
     llm = None if args.tanpa_llm else LLM()
     if llm is not None and llm.siap:
         print(f"LLM: {llm.model} via {llm.base}")

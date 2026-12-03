@@ -1,0 +1,46 @@
+{"id": 301, "pertanyaan": "Berapa harga paket Bisnis per karyawan menurut daftar harga 2026?", "dokumen": "harga-2026", "jawaban": "Rp59.000"}
+{"id": 302, "pertanyaan": "Berapa kuota cuti tahunan bawaan untuk karyawan baru?", "dokumen": "panduan-onboarding", "jawaban": "12 hari"}
+{"id": 303, "pertanyaan": "Berapa jam konsultasi implementasi yang termasuk dalam paket Enterprise 2026?", "dokumen": "harga-2026", "jawaban": "20 jam"}
+{"id": 304, "pertanyaan": "Berapa harga awal paket Enterprise pada 2026?", "dokumen": "harga-2026", "jawaban": "Rp35.000.000"}
+{"id": 305, "pertanyaan": "Berapa ukuran maksimal berkas CSV yang bisa diimpor?", "dokumen": "panduan-import-karyawan", "jawaban": "10 MB"}
+{"id": 306, "pertanyaan": "Berapa besar diskon kalau membayar langganan setahun penuh?", "dokumen": "faq-billing", "jawaban": "setara 2 bulan"}
+{"id": 307, "pertanyaan": "Apa yang terjadi pada hari ke-14 jika tagihan belum dibayar?", "dokumen": "faq-billing", "jawaban": "akun masuk mode terbatas"}
+{"id": 308, "pertanyaan": "Berapa lama masa uji coba gratis untuk akun baru?", "dokumen": "kebijakan-refund", "jawaban": "14 hari"}
+{"id": 309, "pertanyaan": "Sampai kapan pembayaran pertama bisa dikembalikan penuh?", "dokumen": "kebijakan-refund", "jawaban": "14 hari kalender"}
+{"id": 310, "pertanyaan": "Apakah add-on yang sudah aktif lebih dari seminggu bisa di-refund?", "dokumen": "kebijakan-refund", "jawaban": "tidak"}
+{"id": 311, "pertanyaan": "Berapa kredit yang didapat jika ketersediaan bulanan hanya 98,5 persen?", "dokumen": "sla-dukungan", "jawaban": "25%"}
+{"id": 312, "pertanyaan": "Berapa target waktu respons P1 untuk paket Enterprise?", "dokumen": "sla-dukungan", "jawaban": "1 jam, 24/7"}
+{"id": 313, "pertanyaan": "Jam berapa dukungan tersedia untuk paket Bisnis?", "dokumen": "sla-dukungan", "jawaban": "08.00-17.00 WIB, Senin-Jumat"}
+{"id": 314, "pertanyaan": "Apa nama kolom untuk status pajak karyawan pada file impor?", "dokumen": "panduan-import-karyawan", "jawaban": "status_ptkp"}
+{"id": 315, "pertanyaan": "Format tanggal seperti apa yang diterima pada kolom tanggal_masuk?", "dokumen": "panduan-import-karyawan", "jawaban": "YYYY-MM-DD"}
+{"id": 316, "pertanyaan": "Apa yang harus dilakukan jika muncul pesan NIK ganda saat impor?", "dokumen": "panduan-import-karyawan", "jawaban": "gabungkan atau nonaktifkan data lama"}
+{"id": 317, "pertanyaan": "Berapa pengali upah untuk lembur pada hari libur?", "dokumen": "panduan-onboarding", "jawaban": "2x"}
+{"id": 318, "pertanyaan": "Berapa kali pemilik akun boleh membuka kunci periode payroll?", "dokumen": "sop-payroll-bulanan", "jawaban": "1 kali"}
+{"id": 319, "pertanyaan": "Apa yang dilakukan jika tanggal 28 jatuh pada hari libur?", "dokumen": "sop-payroll-bulanan", "jawaban": "transfer dimajukan ke hari kerja terakhir"}
+{"id": 320, "pertanyaan": "Siapa yang berwenang menyetujui payroll?", "dokumen": "sop-payroll-bulanan", "jawaban": "Pemilik Akun"}
+{"id": 321, "pertanyaan": "Field apa saja yang wajib dikirim pada POST /absensi?", "dokumen": "api-absensi", "jawaban": "karyawan_id, waktu, tipe"}
+{"id": 322, "pertanyaan": "Berapa batas permintaan per menit pada API absensi?", "dokumen": "api-absensi", "jawaban": "120 permintaan"}
+{"id": 323, "pertanyaan": "Kode error apa yang muncul jika check-in dua kali pada menit yang sama?", "dokumen": "api-absensi", "jawaban": "409 ABSENSI_DUPLIKAT"}
+{"id": 324, "pertanyaan": "Header apa yang dipakai untuk memverifikasi tanda tangan webhook?", "dokumen": "api-webhook", "jawaban": "X-Arunika-Signature"}
+{"id": 325, "pertanyaan": "Berapa kali webhook dicoba ulang dan berapa jedanya?", "dokumen": "api-webhook", "jawaban": "5 kali: 1, 2, 4, 8, 16 menit"}
+{"id": 326, "pertanyaan": "Apa penyebab insiden sinkronisasi pada 14 Februari 2026?", "dokumen": "postmortem-2026-02-14", "jawaban": "antrean Redis penuh karena impor massal"}
+{"id": 327, "pertanyaan": "Berapa tenant yang terdampak insiden payroll Desember 2025?", "dokumen": "postmortem-2025-12-03", "jawaban": "380 tenant"}
+{"id": 328, "pertanyaan": "Kapan tanda tangan webhook versi lama berhenti berlaku?", "dokumen": "changelog-v4", "jawaban": "31 Maret 2026"}
+{"id": 329, "pertanyaan": "Bagaimana tiket 1042 diselesaikan?", "dokumen": "tiket-1042", "jawaban": "radius diubah menjadi 250 meter"}
+{"id": 330, "pertanyaan": "Mengapa check-in di tiket 1188 ditolak dengan pesan waktu tidak valid?", "dokumen": "tiket-1188", "jawaban": "jam tablet tidak sinkron"}
+{"id": 331, "pertanyaan": "Kolom Peserta mana yang dipetakan ke NIK saat migrasi?", "dokumen": "migrasi-dari-peserta", "jawaban": "employee_code"}
+{"id": 332, "pertanyaan": "Berapa lama uji paralel payroll saat migrasi dari Peserta?", "dokumen": "migrasi-dari-peserta", "jawaban": "2 periode"}
+{"id": 333, "pertanyaan": "Apa arti istilah grandfathering?", "dokumen": "kamus-istilah", "jawaban": "harga lama yang tetap berlaku sementara"}
+{"id": 334, "pertanyaan": "Apa arti istilah tenant?", "dokumen": "kamus-istilah", "jawaban": "satu akun pelanggan"}
+{"id": 335, "pertanyaan": "Berapa batas tanggung jawab Arunika dalam satu tahun kontrak?", "dokumen": "syarat-layanan", "jawaban": "biaya langganan 12 bulan"}
+{"id": 336, "pertanyaan": "Berapa lama pemberitahuan jika Arunika mengakhiri layanan?", "dokumen": "syarat-layanan", "jawaban": "90 hari"}
+{"id": 337, "pertanyaan": "Apa yang terjadi jika endpoint webhook gagal 100 kali berturut-turut?", "dokumen": "api-webhook", "jawaban": "endpoint dinonaktifkan otomatis"}
+{"id": 338, "pertanyaan": "Siapa yang dihubungi untuk urusan pelindungan data pribadi?", "dokumen": "kebijakan-privasi", "jawaban": "DPO, dpo@arunika.id"}
+{"id": 339, "pertanyaan": "Di wilayah mana data produksi disimpan?", "dokumen": "kebijakan-privasi", "jawaban": "Jakarta, ap-southeast-3"}
+{"id": 340, "pertanyaan": "Berapa lama data dihapus setelah akun ditutup?", "dokumen": "kebijakan-privasi", "jawaban": "90 hari"}
+{"id": 341, "pertanyaan": "Apa keputusan rapat 8 Januari 2026 tentang harga?", "dokumen": "rapat-2026-01-08", "jawaban": "Bisnis menjadi Rp59.000 mulai 1 April 2026"}
+{"id": 342, "pertanyaan": "Siapa yang diminta menyiapkan proyeksi pendapatan dua skenario?", "dokumen": "rapat-2025-11-12", "jawaban": "Sinta"}
+{"id": 343, "pertanyaan": "Fitur baru apa yang tercatat pada changelog v4?", "dokumen": "changelog-v4", "jawaban": "multi-lokasi, API v3, signature v2"}
+{"id": 344, "pertanyaan": "Kapan mode kiosk pertama kali dirilis?", "dokumen": "changelog-v3", "jawaban": "14 Agustus 2025"}
+{"id": 345, "pertanyaan": "Berapa kuota endpoint webhook per tenant?", "dokumen": "api-webhook", "jawaban": "5 endpoint"}
+{"id": 346, "pertanyaan": "Apa yang tidak boleh dilakukan saat antrean sinkronisasi menumpuk?", "dokumen": "runbook-sinkronisasi", "jawaban": "menghapus antrean absensi.ingest"}

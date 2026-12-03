@@ -10,27 +10,54 @@ besar bedanya.** Kalau tidak bisa diukur, berarti tidak tahu.
 
 ```
 data/
-├── docs/                  26 dokumen (artikel Wikipedia Indonesia, ±5 KB masing-masing)
+├── docs/                  26 artikel ensiklopedia (korpus "wiki")
+├── docs_rag/              26 dokumen operasional (korpus "rag")
 ├── golden_set.jsonl       33 query, nama entitas disebut
 ├── golden_set_hard.jsonl  36 query, nama entitas tidak disebut
 ├── golden_set_sinonim.jsonl  26 query, kata di query tidak ada di dokumen
+├── golden_rag.jsonl       46 query campuran untuk korpus rag
 ├── index/                 cache vektor (dibuat otomatis)
 └── model/                 model ONNX (~470 MB per model, diunduh otomatis)
 ragbench/
 ├── data.py                korpus, golden set, tokenisasi
 ├── bm25.py                Okapi BM25
 ├── dense.py               embedding kalimat + index cosine
+├── chunk.py               pemotongan dokumen
+├── chunked.py             agregasi skor chunk -> dokumen
 ├── fusion.py              penggabungan peringkat (RRF)
 ├── rerank.py              cross-encoder untuk mengurutkan ulang
 ├── hf_onnx.py             unduh model HF + jalankan onnxruntime
 ├── generate.py            LLM via API OpenAI-compatible (.env)
 └── metrics.py             recall@k, MRR, nDCG, latency
 bm25.py                    CLI baseline (tanpa dependensi)
-benchmark.py               bandingkan semua metode
+benchmark.py               bandingkan semua metode (--korpus wiki|rag)
 rag.py                     retrieval + jawaban LLM
-results/                   benchmark.json + benchmark.md
-perluas_golden.py          penambah query untuk dokumen baru (idempoten)
+results/                   benchmark_{wiki,rag}.json + .md
+perluas_golden.py          penambah query untuk korpus wiki (idempoten)
+diagnosa_dense.py          uji "kenapa dense kalah" (dokumen utuh vs chunk)
 ```
+
+## Dua korpus, dua karakter
+
+Benchmark satu korpus mudah menipu. Karena itu ada dua:
+
+| | `wiki` | `rag` |
+|---|---|---|
+| isi | 26 artikel Wikipedia Indonesia | 26 dokumen operasional perusahaan fiktif (Arunika) |
+| panjang | seragam, ±5,7 KB | 0,4-4 KB, sangat bervariasi |
+| bentuk | prosa ensiklopedia | FAQ, SOP, tabel harga, tiket, postmortem, changelog, email, kebijakan |
+| jumlah chunk | 276 | 81 |
+| query | 95 (3 set) | 46 (1 set campuran) |
+
+Korpus `rag` sengaja punya ciri yang sering bikin retriever gagal di dunia
+nyata:
+
+- **dokumen versi ganda** — `harga-2025` dan `harga-2026` isinya mirip tapi
+  angkanya beda; `postmortem` dua insiden mirip
+- **dokumen pendek vs panjang** — FAQ 400 karakter bersaing dengan SOP 2.400
+  karakter
+- **fakta di dalam tabel** — harga, SLA, kolom CSV
+- **jawaban tersebar** — keputusan harga ada di rapat, email, dan halaman harga
 
 ## Metode yang dibandingkan
 
@@ -74,17 +101,19 @@ Groq, atau server lokal — cukup ganti base URL dan nama model.
 ```bash
 python bm25.py                          # baseline, tanpa dependensi
 pip install -r requirements-embed.txt   # sekali saja (onnxruntime + tokenizers)
-python benchmark.py --tanpa-rerank      # bm25 + dense + hybrid
-python benchmark.py                     # + reranker
+python benchmark.py --tanpa-rerank      # korpus wiki: bm25 + dense + hybrid
+python benchmark.py --korpus rag        # korpus dokumen operasional
+python benchmark.py                     # + reranker (lama: ~10 menit di CPU)
 
-python rag.py "kadal terbesar di dunia" --metode hybrid
+python rag.py "berapa batas rate limit API absensi?"
+python rag.py "kadal terbesar di dunia" --korpus wiki
 python rag.py --uji                     # 3 contoh sekaligus
 python rag.py "..." --tanpa-llm         # hanya retrieval
 ```
 
-## Hasil
+## Hasil korpus `wiki`
 
-recall@1 (tabel lengkap dengan R@3/R@5/MRR/nDCG: `results/benchmark.md`):
+recall@1 (tabel lengkap dengan R@3/R@5/MRR/nDCG: `results/benchmark_wiki.md`):
 
 | retriever | mudah | sulit | sinonim | ms/query |
 |---|---:|---:|---:|---:|
@@ -144,6 +173,50 @@ Contoh kegagalan BM25 tingkat dokumen (sebelum chunking):
 - **#121**: tahun "52.000" hanya ada di Maninjau, tapi kalah oleh tumpukan kata
   umum di dokumen Toba.
 
+## Hasil korpus `rag`
+
+Tabel lengkap: `results/benchmark_rag.md`. 46 query, cakupan kata 66%.
+
+| retriever | R@1 | R@3 | R@5 | MRR | ms/query |
+|---|---:|---:|---:|---:|---:|
+| bm25 | 0.80 | 1.00 | 1.00 | 0.90 | 0.2 |
+| bm25+chunk | 0.80 | 0.96 | 1.00 | 0.88 | 0.7 |
+| dense | 0.74 | 0.89 | 0.93 | 0.82 | 34 |
+| dense+chunk | 0.76 | 0.98 | 1.00 | 0.86 | 34 |
+| hybrid | 0.87 | 0.96 | 0.98 | 0.92 | 35 |
+| hybrid+chunk | **0.89** | 1.00 | 1.00 | 0.95 | 34 |
+| bm25+rerank | 1.00 | 1.00 | 1.00 | 1.00 | 2800 |
+| hybrid+chunk+rerank | 1.00 | 1.00 | 1.00 | 1.00 | 3000 |
+
+### Bandingkan dengan `wiki`
+
+| | wiki: sinonim | rag: campuran |
+|---|---:|---:|
+| bm25 | 0.65 | 0.80 |
+| bm25+chunk | 0.73 | 0.80 |
+| dense | 0.58 | 0.74 |
+| hybrid+chunk | 0.73 | **0.89** |
+| rerank | 0.81 | 1.00 |
+
+Empat hal yang berubah ketika bentuk dokumen berubah:
+
+1. **Chunking berhenti membantu.** Di `wiki` (dokumen 5,7 KB) chunking menaikkan
+   BM25 0.65 -> 0.73. Di `rag` (dokumen 0,4-4 KB) hasilnya datar, bahkan R@3
+   turun 1.00 -> 0.96: memotong FAQ 400 karakter malah memisahkan pertanyaan
+   dari jawabannya. Chunking bukan resep universal; itu obat untuk dokumen
+   panjang.
+2. **Hybrid baru berguna di sini.** 0.80 -> 0.87, karena dense dan BM25 salah di
+   dokumen yang berbeda: BM25 kuat di tabel dan nomor versi, dense lebih baik
+   menangkap pertanyaan gaya FAQ. Di korpus `wiki` keduanya salah di tempat yang
+   sama, jadi RRF tidak menambah apa pun.
+3. **Reranker menyentuh langit-langit.** 46 query semua benar di top-1, termasuk
+   dokumen harga versi ganda. Tapi 1.00 di sini berarti set ujinya sudah
+   terpakai habis, bukan bukti bahwa reranker sempurna.
+4. **Dokumen versi ganda tetap bisa dibedakan** — `harga-2025` vs `harga-2026`
+   berhasil dipisahkan karena query menyebut tahun. Kalau query tidak menyebut
+   tahun, tidak ada retriever yang bisa tahu mana yang dimaksud; itu masalah
+   kelengkapan query, bukan retrieval.
+
 ## Catatan penting: skor tinggi belum berarti bagus
 
 Dengan **8 dokumen**, BM25 dulu mendapat **1.00 di semua metrik**. Itu bukan
@@ -168,5 +241,9 @@ Yang belum masuk akal untuk dikerjakan berikutnya:
   bias ini (hanya 58% kata query yang muncul di dokumen).
 - Cakupan kata mengukur kata persis, bukan sinonim yang tertangkap stemming.
 - Dense hanya diuji dengan satu model kecil, CPU, tanpa fine-tuning retrieval.
+- Korpus `rag` ditulis sendiri (Arunika fiktif), jadi tidak mewakili gaya bahasa
+  dokumen perusahaan asli — hanya bentuk dan panjangnya.
+- Reranker mencapai 1.00 di korpus `rag`; dengan 46 query itu artinya set uji
+  sudah jenuh, bukan bukti keunggulan mutlak.
 - Latency diukur di CPU (12 core, tanpa GPU) — angka reranker 3 detik/query
   bukan angka GPU.
