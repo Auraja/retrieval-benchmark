@@ -10,7 +10,5 @@ data/index/
 # model ONNX (~470 MB per model): diunduh otomatis saat pertama dipakai
 data/model/
 
-# log run (hasil ringkasnya ada di results/benchmark.md)
+# log run (hasil ringkasnya ada di results/benchmark_wiki.md)
 results/*.log
-# catatan belajar pribadi (tidak ikut di-push)
-BELAJAR.md
