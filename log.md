@@ -14,11 +14,18 @@
 - Catatan untuk diri sendiri: skor 1.00 di korpus kecil itu jebakan. Kalau semua
   metode dapat 1.00, benchmark-nya yang belum selesai, bukan metode-nya yang hebat.
 
-## Yang belum
+## 2026-12-03 — set sinonim
 
-- Query bersinonim (kata yang tidak muncul di dokumen).
-- Chunking.
-- Dense retrieval — sengaja ditunda sampai baseline ini jujur.
+- `data/golden_set_sinonim.jsonl`: 26 query yang kata-katanya sengaja tidak
+  muncul di dokumen (parafrase, bukan hapus nama entitas).
+- Evaluator sekarang menghitung **cakupan kata**: persentase kata query yang ada
+  di dokumen kunci. Ini yang membuat ketiga set bisa dibandingkan adil.
+- Hasil: mudah 0.97 | sulit 0.94 | sinonim **0.65** (cakupan 72% / 92% / 58%).
+- recall@3 sinonim tetap 0.96 -> BM25 masih layak jadi penyaring kandidat,
+  yang lemah adalah pengurutannya. Ini memberi alasan konkret untuk mencoba
+  reranker, bukan dense retrieval buta-buta.
+- Dua query terasa terlalu mudah (cakupan 100%) dan diganti supaya set-nya
+  homogen: wayang dan bendera.
 
 ## 2026-12-03 — golden set diperluas ke 26 dokumen
 
@@ -36,3 +43,10 @@
   menghapus nama entitas dari query. 1.00 -> 0.94.
 - Catatan teknis: `append` ke jsonl tanpa newline di akhir file membuat JSON
   rusak; `perluas_golden.py` sekarang menjaganya.
+
+## Yang belum
+
+- Chunking (dokumen 5 KB diperlakukan sebagai satu unit).
+- Dense retrieval / reranker sebagai pembanding.
+- Stemming bahasa Indonesia (sekarang hanya pencocokan kata persis).
+- Latency dan biaya.

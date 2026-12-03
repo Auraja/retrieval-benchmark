@@ -10,11 +10,12 @@ besar bedanya.** Kalau tidak bisa diukur, berarti tidak tahu.
 
 ```
 data/
-├── docs/               26 dokumen (artikel Wikipedia Indonesia, ±5 KB masing-masing)
-├── golden_set.jsonl    33 query, nama entitas disebut
-└── golden_set_hard.jsonl  36 query, nama entitas tidak disebut
-bm25.py                 baseline BM25 (Okapi) + evaluator
-perluas_golden.py       penambah query untuk dokumen baru (idempoten)
+├── docs/                  26 dokumen (artikel Wikipedia Indonesia, ±5 KB masing-masing)
+├── golden_set.jsonl       33 query, nama entitas disebut
+├── golden_set_hard.jsonl  36 query, nama entitas tidak disebut
+└── golden_set_sinonim.jsonl  26 query, kata-kata di query tidak ada di dokumen
+bm25.py                    baseline BM25 (Okapi) + evaluator
+perluas_golden.py          penambah query untuk dokumen baru (idempoten)
 ```
 
 ## Jalankan
@@ -28,10 +29,15 @@ stopword Indonesia seadanya.
 
 ## Garis dasar sekarang
 
-| Set uji | recall@1 | recall@3 | recall@5 | MRR |
-|---|---:|---:|---:|---:|
-| mudah (33 query) | 0.97 | 1.00 | 1.00 | 0.98 |
-| sulit (36 query) | 0.94 | 0.97 | 1.00 | 0.97 |
+| Set uji | recall@1 | recall@3 | recall@5 | MRR | cakupan kata |
+|---|---:|---:|---:|---:|---:|
+| mudah (33 query) | 0.97 | 1.00 | 1.00 | 0.98 | 72% |
+| sulit (36 query) | 0.94 | 0.97 | 1.00 | 0.97 | 92% |
+| sinonim (26 query) | **0.65** | 0.96 | 1.00 | 0.80 | 58% |
+
+"cakupan kata" = rata-rata persentase kata query yang benar-benar muncul di
+dokumen kunci. Set sinonim sengaja memakai kata lain (parafrase), jadi angkanya
+paling rendah — dan skornya ikut jatuh paling dalam.
 
 Yang meleset di top-1:
 
@@ -54,6 +60,31 @@ Kenapa ini menarik: ketiganya bukan query rusak, tapi kegagalan BM25 yang khas.
   Toba yang lebih kaya kata umum ("danau", "kaldera", "terbentuk"). Panjang
   dokumen dan banyaknya kata umum menutupi sinyal yang sebenarnya paling kuat.
 
+## Temuan utama: BM25 jatuh saat kata diganti
+
+Set sinonim (26 query) memakai kata yang **tidak ada** di dokumen, mis.
+"genangan air raksasa bekas letusan gunung purba" untuk Danau Toba, atau
+"boneka pipih yang dimainkan di balik layar" untuk wayang.
+
+Hasilnya:
+
+```
+                     cakupan kata    recall@1    recall@3
+mudah / sulit            72-92%        0.94-0.97    0.97-1.00
+sinonim                     58%          0.65         0.96
+```
+
+Dua hal yang bisa dibaca dari angka ini:
+
+1. **BM25 tidak paham makna.** Begitu kata kunci diganti parafrase, top-1
+   kehilangan sepertiga jawabannya (0.94 -> 0.65). Yang gagal bukan query
+   aneh: "puncak tertinggi di Jawa" dapat Sinabung, "letusan kolosal yang
+   memicu gelombang laut" dapat Merapi.
+2. **Tapi BM25 masih berguna sebagai penyaring tahap pertama.** recall@3 tetap
+   0.96: jawaban benar hampir selalu ada di tiga teratas, hanya urutannya
+   salah. Artinya arsitektur yang masuk akal adalah BM25 untuk mencari
+   kandidat, lalu *reranker* (dense/cross-encoder) untuk mengurutkan.
+
 ## Catatan penting: skor tinggi belum berarti bagus
 
 Dengan **8 dokumen** (sebelum korpus diperbesar), BM25 mendapat **1.00 di semua
@@ -62,25 +93,27 @@ terlalu mudah. Setiap dokumen membahas topik yang jauh berbeda, jadi satu kata
 kunci sudah cukup.
 
 Setelah korpus jadi 26 dokumen dengan topik yang sengaja berdekatan (4 gunung,
-3 danau, 5 makanan, 4 warisan budaya) dan golden set diperluas ke semua dokumen
-(33 + 36 query), skornya baru turun ke 0.97 / 0.94. Artinya benchmark ini
-**masih terlalu mudah**, dan itu dicatat di sini supaya tidak terbaca sebagai
-"BM25 sudah cukup untuk semua kasus".
+3 danau, 5 makanan, 4 warisan budaya, 2 sejarah) dan golden set diperluas ke
+semua dokumen (33 + 36 query), skornya baru turun ke 0.97 / 0.94. Baru setelah
+set sinonim ditambahkan, benchmark ini benar-benar menguji sesuatu.
 
 Tahap berikutnya yang masuk akal:
 
-- tambah query yang memakai **sinonim** (kata yang tidak ada di dokumen), bukan
-  cuma menghapus nama entitas
-- tambah dokumen yang benar-benar mirip (mis. dua artikel tentang danau yang
-  sama-sama punya bagian "kedalaman")
-- baru setelah itu bandingkan dengan dense retrieval; kalau BM25 sudah 1.00,
-  dense tidak akan kelihatan manfaatnya
+- **chunking**: dokumen 5 KB dipotong 200-400 token, supaya dokumen panjang
+  tidak menang hanya karena punya lebih banyak kata
+- **dense retrieval**: embedding kalimat sebagai pembanding BM25 — sekarang
+  baru masuk akal, karena baseline-nya sudah jujur (0.65, bukan 1.00)
+- **reranker**: uji apakah kandidat top-10 dari BM25 bisa diurutkan lebih baik
+  oleh model dense; ini yang paling mungkin menaikkan recall@1
 
 ## Batasan
 
 - Korpus kecil dan hasil potong (6.000 karakter pertama tiap artikel). Bagian
   akhir artikel tidak ikut diuji.
-- Golden set ditulis manual, jadi ada bias penulis: pertanyaannya cenderung
-  memakai kata yang ada di dokumen.
+- Golden set ditulis manual, jadi ada bias penulis. Set sinonim sudah menekan
+  bias ini (hanya 58% kata query yang muncul di dokumen), tapi tetap bukan
+  pengganti query dari pengguna asli.
+- Cakupan kata mengukur kata yang sama persis, bukan sinonim yang tertangkap
+  stemming — korpus berbahasa Indonesia dan belum ada stemmer.
 - Belum ada chunking. Satu dokumen = satu unit retrieval.
 - Belum mengukur latency dan biaya.

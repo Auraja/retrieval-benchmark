@@ -86,6 +86,7 @@ def evaluate(retriever: BM25, golden: list[dict]) -> dict:
     hits = {1: 0, 3: 0, 5: 0}
     rr = []
     per_query = []
+    cakupan = []
 
     for row in golden:
         ranked = [d for d, s in retriever.rank(row["pertanyaan"], k=5)]
@@ -94,7 +95,16 @@ def evaluate(retriever: BM25, golden: list[dict]) -> dict:
             if pos is not None and pos <= k:
                 hits[k] += 1
         rr.append(1 / pos if pos else 0.0)
-        per_query.append((row["id"], row["dokumen"], ranked[0], pos))
+
+        # Berapa persen kata query yang benar-benar ada di dokumen kunci.
+        # Kalau angkanya rendah, artinya retriever harus menebak dari makna,
+        # bukan dari kecocokan kata.
+        kata_query = set(tokenize(row["pertanyaan"]))
+        kata_dok = set(retriever.tokens[row["dokumen"]])
+        cocok = len(kata_query & kata_dok) / max(len(kata_query), 1)
+        cakupan.append(cocok)
+
+        per_query.append((row["id"], row["dokumen"], ranked[0], pos, cocok))
 
     n = len(golden)
     return {
@@ -103,6 +113,7 @@ def evaluate(retriever: BM25, golden: list[dict]) -> dict:
         "recall@3": hits[3] / n,
         "recall@5": hits[5] / n,
         "mrr": sum(rr) / n,
+        "cakupan": sum(cakupan) / n,
         "per_query": per_query,
     }
 
@@ -117,6 +128,7 @@ def main() -> None:
     set_uji = [
         ("mudah (nama entitas disebut)", ROOT / "data" / "golden_set.jsonl"),
         ("sulit (tanpa nama entitas)", ROOT / "data" / "golden_set_hard.jsonl"),
+        ("sinonim (kata tidak ada di dokumen)", ROOT / "data" / "golden_set_sinonim.jsonl"),
     ]
 
     ringkasan = []
@@ -129,39 +141,38 @@ def main() -> None:
         hasil = evaluate(retriever, golden)
 
         print(f"=== {nama} - {hasil['n']} query ===")
-        print(f"{'id':>3} {'gold':<12} {'top-1':<12} {'posisi':>6}  pertanyaan")
-        for (qid, gold, top1, pos), row in zip(hasil["per_query"], golden):
+        print(f"{'id':>3} {'gold':<12} {'top-1':<12} {'posisi':>6} {'cakupan':>7}  pertanyaan")
+        for (qid, gold, top1, pos, cov), row in zip(hasil["per_query"], golden):
             tanda = "OK" if pos == 1 else ("meleset" if pos is None else f"#{pos}")
-            print(f"{qid:>3} {gold:<12} {top1:<12} {tanda:>6}  {row['pertanyaan'][:48]}")
+            print(f"{qid:>3} {gold:<12} {top1:<12} {tanda:>6} {cov:>6.0%}  {row['pertanyaan'][:48]}")
 
         print(f"recall@1 {hasil['recall@1']:.2f} | recall@3 {hasil['recall@3']:.2f} "
-              f"| recall@5 {hasil['recall@5']:.2f} | MRR {hasil['mrr']:.2f}")
+              f"| recall@5 {hasil['recall@5']:.2f} | MRR {hasil['mrr']:.2f} "
+              f"| cakupan kata {hasil['cakupan']:.0%}")
 
-        salah = [(qid, gold, top1) for qid, gold, top1, pos in hasil["per_query"] if pos != 1]
+        salah = [(qid, gold, top1) for qid, gold, top1, pos, _ in hasil["per_query"] if pos != 1]
         if salah:
             print("belum kena top-1: " + "; ".join(f"#{q} gold={g} dapat={t}" for q, g, t in salah))
         print()
 
         ringkasan.append((nama, hasil))
 
-    if len(ringkasan) == 2:
-        mudah, sulit = ringkasan[0][1], ringkasan[1][1]
-        print("=== perbandingan ===")
-        print(f"dokumen : {len(docs)}")
-        print(f"recall@1: mudah {mudah['recall@1']:.2f} -> sulit {sulit['recall@1']:.2f}")
-        print(f"MRR     : mudah {mudah['mrr']:.2f} -> sulit {sulit['mrr']:.2f}")
+    if ringkasan:
+        print("=== ringkasan ===")
+        print(f"{'set':<36} {'n':>3} {'r@1':>5} {'r@3':>5} {'r@5':>5} {'MRR':>5} {'cakupan':>8}")
+        for nama, h in ringkasan:
+            print(f"{nama:<36} {h['n']:>3} {h['recall@1']:>5.2f} {h['recall@3']:>5.2f} "
+                  f"{h['recall@5']:>5.2f} {h['mrr']:>5.2f} {h['cakupan']:>7.0%}")
 
-        gagal = [(qid, gold, top1) for qid, gold, top1, pos in
-                 mudah["per_query"] + sulit["per_query"] if pos != 1]
-        print(f"gagal top-1: {len(gagal)} dari {mudah['n'] + sulit['n']} query")
-        for qid, gold, top1 in gagal:
-            print(f"  #{qid} gold={gold} dapat={top1}")
+        semua = [h for _, h in ringkasan]
+        gagal = sum(1 for h in semua for q in h["per_query"] if q[3] != 1)
+        total = sum(h["n"] for h in semua)
+        print(f"\ngagal top-1: {gagal} dari {total} query")
 
-        # Yang penting bukan angka besarnya, tapi berapa query yang benar-benar
-        # memaksa retriever membedakan dokumen mirip.
-        print("catatan: skor masih tinggi, jadi belum bisa dipakai untuk memilih")
-        print("metode. Kegagalan di atas yang berguna: semuanya kasus dokumen mirip,")
-        print("bukan query rusak. Langkah berikutnya query sinonim + chunking.")
+        # Yang penting bukan angka besarnya, tapi seberapa jauh skor turun saat
+        # kata di query tidak ada di dokumen. Itu ukuran "paham makna".
+        print("catatan: bandingkan set sinonim dengan set lain. Kalau cakupan kata")
+        print("turun tapi recall ikut anjlok, retriever hanya mencocokkan kata.")
 
 
 if __name__ == "__main__":
